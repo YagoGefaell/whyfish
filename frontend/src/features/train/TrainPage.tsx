@@ -1,7 +1,8 @@
-import { Flame, X } from 'lucide-react'
+import { Flame, Trophy, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { trainingApi, type TrainingFilter, type TrainingSession } from '../../api/training'
+import { emit } from '../../feedback/events'
 import { Exercise } from './Exercise'
 import { filterLabel } from './labels'
 
@@ -95,6 +96,12 @@ function TrainSession({ query }: { query: string }) {
           position={current.position}
           itemId={current.item_id}
           onAnswered={(attempt) => {
+            if (attempt.session.completed && !session.completed) {
+              // After the answer's own sound.
+              window.setTimeout(() => {
+                emit('session-complete')
+              }, 450)
+            }
             setSession(attempt.session)
           }}
           onNext={() => {
@@ -102,8 +109,13 @@ function TrainSession({ query }: { query: string }) {
           }}
         />
       ) : (
-        <div role="status" aria-label="Sesión terminada" className="panel flex flex-col gap-2 p-5">
-          <h3 className="text-lg font-semibold">
+        <div
+          role="status"
+          aria-label="Sesión terminada"
+          className="panel fx-pop flex flex-col gap-2 p-5"
+        >
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <Trophy size={20} className="text-accent" aria-hidden="true" />
             Sesión terminada: {session.correct} de {total} a la primera
           </h3>
           <p className="text-sm text-muted">

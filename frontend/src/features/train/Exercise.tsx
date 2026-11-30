@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ExternalLink, Lightbulb, RotateCcw, Search } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, Lightbulb, RotateCcw, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { analysisApi, type Why } from '../../api/analysis'
@@ -8,6 +8,7 @@ import {
   type Exercise as ExerciseData,
   type TrainingAttempt,
 } from '../../api/training'
+import { emit, moveEvent } from '../../feedback/events'
 import { fenAfter } from '../review/variation'
 import { ReviewBoard, type MarkedSquare } from '../review/ReviewBoard'
 import { useWhyPlayer } from '../review/why/useWhyPlayer'
@@ -57,6 +58,9 @@ export function Exercise({ sessionId, position, itemId, onAnswered, onNext }: Pr
   const [loadingWhy, setLoadingWhy] = useState(false)
   const player = useWhyPlayer(replay)
 
+  // A wrong answer shakes the board (a counter, so each one shakes again).
+  const [wrongCount, setWrongCount] = useState(0)
+
   useEffect(() => {
     trainingApi
       .exercise(itemId)
@@ -77,11 +81,18 @@ export function Exercise({ sessionId, position, itemId, onAnswered, onNext }: Pr
   const answer = (uci: string) => {
     if (stage.kind !== 'solving') return
     setStage({ kind: 'checking', uci })
+    emit(moveEvent(exercise.fen, uci) ?? 'move')
     trainingApi
       .attempt(sessionId, position, uci)
       .then((attempt) => {
         setStage({ kind: 'done', uci, attempt })
-        if (attempt.result.correct) setSolved(true)
+        if (attempt.result.correct) {
+          setSolved(true)
+          emit('correct')
+        } else {
+          emit('wrong')
+          setWrongCount((n) => n + 1)
+        }
         onAnswered(attempt)
       })
       .catch((err: unknown) => {
@@ -152,6 +163,7 @@ export function Exercise({ sessionId, position, itemId, onAnswered, onNext }: Pr
           animate={replay !== null}
           interactive={!replay && stage.kind === 'solving'}
           onMove={answer}
+          shakeKey={wrongCount}
         />
       </div>
 
@@ -190,7 +202,7 @@ export function Exercise({ sessionId, position, itemId, onAnswered, onNext }: Pr
             {stage.kind === 'checking' && <p className="text-muted">Comprobando…</p>}
             {stage.kind === 'error' && <p className="text-danger">{stage.message}</p>}
             {done && right && (
-              <div role="status" aria-label="Resultado" className="flex flex-col gap-2">
+              <div role="status" aria-label="Resultado" className="fx-pop flex flex-col gap-2">
                 <p className="flex items-center gap-2 font-medium text-good">
                   <Check size={18} /> ¡Bien visto!
                   {done.result.also.length > 0 && (
@@ -202,9 +214,16 @@ export function Exercise({ sessionId, position, itemId, onAnswered, onNext }: Pr
               </div>
             )}
             {done && !right && (
-              <p role="status" aria-label="Resultado">
-                <span className="tabular font-semibold">{done.result.san}</span> no es la mejor
-                jugada.
+              <p
+                role="status"
+                aria-label="Resultado"
+                className="fx-pop flex items-center gap-2 font-medium"
+              >
+                <X size={18} className="text-bad" />
+                <span>
+                  <span className="tabular font-semibold">{done.result.san}</span> no es la mejor
+                  jugada.
+                </span>
               </p>
             )}
             {done && (

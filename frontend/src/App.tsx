@@ -2,6 +2,7 @@ import { ChartColumn, Dumbbell, FileUp, History, Settings, Swords } from 'lucide
 import type { ReactNode } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
 import { EngineStatus } from './components/EngineStatus'
+import { SoundToggle } from './components/SoundToggle'
 import { HistoryPage } from './features/history/HistoryPage'
 import { ImportPage } from './features/import/ImportPage'
 import { NewGamePage } from './features/play/NewGamePage'
@@ -55,7 +56,8 @@ export default function App() {
             Ajustes
           </NavItem>
         </nav>
-        <span className="ml-auto text-sm">
+        <span className="ml-auto flex items-center gap-2 text-sm">
+          <SoundToggle />
           <EngineStatus />
         </span>
       </header>

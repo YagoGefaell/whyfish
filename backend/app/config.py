@@ -56,6 +56,8 @@ class Settings(BaseSettings):
     draw_min_moves: int = 20
     # Name of the human player in PGN headers.
     player_name: str = "Jugador"
+    # Sounds on by default (Ajustes can change it; the e2e tests start with them off).
+    ui_sound_default: bool = True
 
     # --- Analysis ---------------------------------------------------------
     # Engines analysing positions in parallel (separate from the play engine).
@@ -300,6 +302,8 @@ class UiDefaults:
     color_mode: str = "system"  # system | light | dark
     board: str = "brown"  # brown | blue | gray | wood | slate
     pieces: str = "cburnett"  # cburnett | mpchess | chessnut | rhosgfx
+    volume: int = 70  # 0-100
+    reduced_motion: bool = False  # "Animaciones reducidas" (the system setting also counts)
 
 
 UI = UiDefaults()

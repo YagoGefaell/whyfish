@@ -110,9 +110,9 @@ Que la interfaz no se parezca a la de Chess.com y responda a lo que pasa en el t
   icono en la cabecera.
 - Feedback visual: ilegal (temblor), jaque, captura, tarjeta de fin de partida, acierto/fallo y
   sesión completada; respeta `prefers-reduced-motion` y "Animaciones reducidas".
-- **Aceptación:** `make appearance-shots`; Vitest de contraste por modo y por tablero, y de
-  sonidos y efectos por evento (audio simulado); e2e con capturas de los estados de feedback y
-  el sonido desactivado.
+- **Aceptación:** `make appearance-shots`; `make test-frontend` (contraste por modo y por
+  tablero, sonidos y efectos por evento con audio simulado); `make test-e2e` (`feedback.spec.ts`:
+  estados de feedback con capturas y el sonido desactivado).
 
 ## Fase 7 — Despliegue en Raspberry Pi (opcional)
 - Imagen Docker para ARM64 (o multi-arch) con frontend compilado servido por el backend.

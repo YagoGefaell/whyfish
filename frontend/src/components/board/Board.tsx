@@ -7,6 +7,8 @@ import {
 } from 'react-chessboard'
 import type { Color } from '../../api/games'
 import { checkedKingSquare, resolveDrop, type PromotionPiece } from './moves'
+import { emit } from '../../feedback/events'
+import { useBoardFx, useShake } from './fx'
 import { PromotionDialog } from './PromotionDialog'
 import { BOARD_COLORS, CHECK_STYLE, LAST_MOVE_STYLE, SQUARE_CONTENT } from './theme'
 
@@ -48,8 +50,14 @@ export function Board({
     return styles
   }, [fen, lastMove, hintSquare])
 
+  const overlay = useBoardFx(fen, true)
+  const [shakeClass, shake] = useShake()
+
   const squareRenderer = ({ square, children }: SquareHandlerArgs & { children?: ReactNode }) => (
-    <div style={{ ...SQUARE_CONTENT, ...squareStyles[square] }}>{children}</div>
+    <div style={{ ...SQUARE_CONTENT, ...squareStyles[square] }}>
+      {children}
+      {overlay(square)}
+    </div>
   )
 
   const playerPrefix = playerColor === 'white' ? 'w' : 'b'
@@ -62,6 +70,11 @@ export function Board({
     const drop = resolveDrop(fen, sourceSquare, targetSquare)
     switch (drop.kind) {
       case 'illegal':
+        // Dropping a piece back on its square (or off the board) is not an attempt.
+        if (targetSquare && targetSquare !== sourceSquare) {
+          emit('illegal')
+          shake()
+        }
         return false
       case 'promotion':
         setPendingPromotion({ from: drop.from, to: drop.to })
@@ -78,7 +91,7 @@ export function Board({
   }
 
   return (
-    <div data-testid="play-board" className="relative w-full">
+    <div data-testid="play-board" className={`relative w-full ${shakeClass}`}>
       <Chessboard
         options={{
           id: 'play-board',

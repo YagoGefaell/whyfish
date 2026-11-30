@@ -141,6 +141,26 @@
 - **Diseño adaptable:** en escritorio, tablero y gráfica caben en el alto de la ventana; en
   móvil, tablero a todo el ancho, barra horizontal y el panel debajo con pestañas.
 
+### 1.4 Apariencia y feedback (Fase 6.5)
+- **Interfaz:** un único estilo limpio sobre tokens (`frontend/src/theme/tokens.css`), modo
+  claro, oscuro o según el sistema. Acento índigo; paleta e insignias de clasificación propias
+  (nombres y símbolos sin cambios).
+- **Tablero y piezas** elegibles en Ajustes (5 tableros, 4 sets de licencia libre) con vista
+  previa; se aplican a todos los tableros. Guardados con el resto de ajustes de UI
+  (`/api/settings/ui`).
+- **Sonidos** sintetizados con Web Audio (sin archivos): jugada, captura, jaque, enroque,
+  coronación, jugada ilegal, victoria/derrota/tablas, acierto/fallo en ejercicios, sesión
+  terminada y consecuencia en «Ver por qué». Una jugada suena una sola vez (jaque > coronación >
+  enroque > captura > jugada). Suenan los pasos sueltos (navegar, reproducir), no los saltos.
+  Activables y con volumen en Ajustes e icono en la cabecera; el navegador solo permite audio
+  tras un gesto del usuario.
+- **Feedback visual:** temblor del tablero ante una jugada ilegal o una respuesta fallida,
+  destello en la casilla de una captura, anillo en el rey en jaque, tarjeta de fin de partida y
+  entrada suave de resultados de ejercicio y de la sesión terminada. Con «Animaciones reducidas»
+  o `prefers-reduced-motion` no se mueve nada; la información se mantiene.
+- **Eventos:** las páginas emiten eventos (`src/feedback/events.ts`); sonido y efectos los
+  escuchan. Nada de esto toca el análisis ni las explicaciones.
+
 ## 2. Análisis con motor
 - Por cada posición de la partida: evaluación con MultiPV = 3 a profundidad/tiempo
   configurable (por defecto ~0,5–1 s por posición o profundidad 18; ajustable).

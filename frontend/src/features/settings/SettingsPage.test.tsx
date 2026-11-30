@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../../test/fetchMock'
+import { DEFAULT_PREFS, prefs, setPrefs } from '../../theme/prefs'
 import { SettingsPage } from './SettingsPage'
 
 const ACCOUNTS = {
@@ -112,5 +113,29 @@ describe('SettingsPage', () => {
       )
     })
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ older: true })
+  })
+
+  it('sound and animations: applied at once and saved', async () => {
+    setPrefs({ ...DEFAULT_PREFS, sound: true, volume: 70, reduced_motion: false })
+    const calls = mockApi([
+      { path: '/api/accounts', body: ACCOUNTS },
+      { path: '/api/sync', body: IDLE },
+      { method: 'PUT', path: '/api/settings/ui', body: {} },
+    ])
+    renderPage()
+    const section = await screen.findByRole('region', { name: 'Sonido y animaciones' })
+    fireEvent.click(within(section).getByLabelText('Animaciones reducidas', { exact: false }))
+    expect(document.documentElement.dataset.motion).toBe('reduced')
+    fireEvent.click(within(section).getByLabelText('Sonidos', { exact: false }))
+    expect(prefs().sound).toBe(false)
+    expect(within(section).getByRole('slider')).toBeDisabled()
+    await waitFor(() => {
+      expect(section).toHaveTextContent('Guardado')
+    })
+    expect(calls.filter((c) => c.method === 'PUT').at(-1)?.body).toMatchObject({
+      sound: false,
+      reduced_motion: true,
+    })
+    setPrefs(DEFAULT_PREFS)
   })
 })

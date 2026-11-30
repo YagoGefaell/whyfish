@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { onFeedback, type FeedbackEvent } from '../../feedback/events'
 import { mockApi } from '../../test/fetchMock'
 import { FOOLS_GAME, FOOLS_REVIEW } from '../../test/reviewFixture'
 import { ReviewView } from './ReviewView'
@@ -85,6 +86,19 @@ describe('ReviewView', () => {
     // A move of the text is clickable: it is shown on the board as a variation.
     fireEvent.click(within(panel()).getAllByRole('button', { name: 'e4' })[0])
     expect(banner()).toBeInTheDocument()
+  })
+
+  it('a single step sounds (its kind); long jumps are silent', () => {
+    const events: FeedbackEvent[] = []
+    const stop = onFeedback((e) => events.push(e))
+    renderReview()
+    startReview() // a jump to the first move: silent
+    press('ArrowRight') // 1... e5
+    press('ArrowRight') // 2. g4
+    press('ArrowRight') // 2... Qh4# (check)
+    press('Home')
+    stop()
+    expect(events).toEqual(['move', 'move', 'check'])
   })
 
   it('navigates with the arrow keys, Home and End', () => {

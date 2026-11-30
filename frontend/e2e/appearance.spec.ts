@@ -44,7 +44,9 @@ let reviewId = 0
 let playId = 0
 
 async function setUi(page: Page, ui: { color_mode: string; board: string; pieces: string }) {
-  const response = await page.request.put('/api/settings/ui', { data: ui })
+  // Sound off and full motion: silent runs, effects as the user sees them.
+  const data = { sound: false, volume: 70, reduced_motion: false, ...ui }
+  const response = await page.request.put('/api/settings/ui', { data })
   expect(response.ok()).toBe(true)
 }
 

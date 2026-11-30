@@ -6,7 +6,7 @@ import { PLATFORM_LABEL, useSync } from '../sync/useSync'
 import { SyncProgress } from '../sync/SyncProgress'
 import { SaveNote } from '../../components/SaveNote'
 import { useAutoSave } from '../../lib/useAutoSave'
-import { AppearanceSettings } from './AppearanceSettings'
+import { AppearanceSettings, SoundSettings } from './AppearanceSettings'
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-ES') : '—')
 
@@ -214,6 +214,8 @@ export function SettingsPage() {
       </section>
 
       <AppearanceSettings />
+
+      <SoundSettings />
 
       <TrainingSettingsForm />
 

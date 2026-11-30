@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Why } from '../../../api/analysis'
+import { emit } from '../../../feedback/events'
 
 /** Playback state of a "Ver por qué" sequence. index -1 = the position before the first move. */
 export interface WhyPlayerState {
@@ -46,6 +47,18 @@ export function useWhyPlayer(why: Why | null): WhyPlayer {
       window.clearTimeout(timer)
     }
   }, [why, current, last, set])
+
+  // Reaching the consequence (the point of the sequence) has its own sound, after the move's.
+  const consequence = why?.steps[current.index]?.consequence ?? false
+  useEffect(() => {
+    if (!consequence) return
+    const timer = window.setTimeout(() => {
+      emit('consequence')
+    }, 220)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [consequence, current.index])
 
   const goTo = useCallback(
     (index: number) => {

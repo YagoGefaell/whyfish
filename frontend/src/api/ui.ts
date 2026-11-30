@@ -9,6 +9,11 @@ export interface UiSettings {
   color_mode: ColorMode
   board: BoardTheme
   pieces: PieceSet
+  sound: boolean
+  /** 0-100. */
+  volume: number
+  /** "Animaciones reducidas" (the system's prefers-reduced-motion also counts). */
+  reduced_motion: boolean
 }
 
 export const uiApi = {

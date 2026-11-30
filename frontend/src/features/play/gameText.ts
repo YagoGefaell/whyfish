@@ -12,6 +12,13 @@ const TERMINATION_TEXT: Record<Termination, string> = {
   draw_agreed: 'por acuerdo',
 }
 
+/** "Por jaque mate", "Por abandono"... (null: no termination recorded). */
+export function terminationText(termination: Termination | null): string | null {
+  if (termination === null) return null
+  const text = TERMINATION_TEXT[termination]
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 export type PlayerOutcome = 'win' | 'loss' | 'draw'
 
 export function playerOutcome(result: GameResult, playerColor: Color): PlayerOutcome {

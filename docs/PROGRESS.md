@@ -4,9 +4,9 @@ _Claude Code mantiene este archivo al final de cada sesión._
 
 ## Fase actual
 Fase 6 (aprendizaje a largo plazo: 6a importación, 6b estadísticas, 6c entrenamiento) —
-**cerrada** (2026-11-27). **Fase 6.5 (identidad propia y feedback) en curso:** interfaz base
-única (claro/oscuro) y tablero y piezas elegibles en Ajustes hechos; **esperando el OK del
-usuario a las capturas** antes de sonido y feedback visual. Fase 7 (Raspberry Pi), sin empezar.
+**cerrada** (2026-11-27). **Fase 6.5 (identidad propia y feedback) terminada** (2026-11-30),
+pendiente de la revisión del usuario: interfaz limpia (claro/oscuro), tablero y piezas en
+Ajustes, sonido con Web Audio y feedback visual. Fase 7 (Raspberry Pi), sin empezar.
 Cambio de rumbo (2026-11-26): sin LLM; explicaciones siempre por plantilla. Fases renumeradas:
 5 "Ver por qué", 6 aprendizaje a largo plazo, 7 Raspberry Pi; LLM y chat en "Ideas futuras".
 
@@ -315,7 +315,7 @@ Cambio de rumbo (2026-11-26): sin LLM; explicaciones siempre por plantilla. Fase
   bot, las más recientes).
 - **Tests:** backend 374, frontend 69, e2e 21 (6 omitidos por viewport).
 
-### Fase 6.5 — Identidad propia y feedback (en curso)
+### Fase 6.5 — Identidad propia y feedback (terminada)
 - Copia de seguridad: `data/backups/whyfish-2026-11-27-pre-6.5.db` (API de backup de SQLite,
   solo lectura sobre la base).
 - **Cambio de planteamiento (decisión del usuario):** las tres direcciones (Cuaderno, Pizarra,
@@ -363,10 +363,32 @@ Cambio de rumbo (2026-11-26): sin LLM; explicaciones siempre por plantilla. Fase
     muestra en «La mejor era X» y en un ejercicio delataría la solución). Regla en SPEC §5.1.
   - Ajustes sin botones «Guardar»: cuentas al salir del campo o tras 1,2 s, solo si cambiaron;
     entrenamiento al cambiar. Aviso discreto «Guardado» (`useAutoSave`, `SaveNote`).
-- Pendiente: sonido (Web Audio, ajustes en `/api/settings/ui`), feedback visual, tests y docs.
+- **Sonido (Web Audio, `src/feedback/sound.ts`):** sin archivos; cada evento es una receta de
+  golpes de madera (ruido filtrado + golpe grave) y tonos con envolventes cortas. El
+  AudioContext se crea en el primer gesto (pointerdown/keydown). Bus de eventos
+  (`src/feedback/events.ts`): jugada/captura/jaque/enroque/coronación (una por jugada, el jaque
+  manda), ilegal, victoria/derrota/tablas, acierto/fallo, sesión terminada, consecuencia.
+  Emisores: `usePlayGame` (jugada propia), `usePlayFeedback` (jugadas del bot y fin),
+  `ReviewBoard` (pasos sueltos: revisión, variantes, «Ver por qué», «Pruébalo tú»; los saltos
+  no suenan), `useWhyPlayer` (consecuencia), `Exercise`/`TrainPage`.
+- **Ajustes de sonido:** `/api/settings/ui` amplía con `sound`, `volume` (0-100) y
+  `reduced_motion`; el valor por defecto del sonido sale de `UI_SOUND_DEFAULT` (la e2e lo pone a
+  0). Sección «Sonido y animaciones» en Ajustes (con «Probar») e icono en la cabecera.
+- **Feedback visual (`src/components/board/fx.tsx`, CSS en `index.css`):** temblor ante jugada
+  ilegal y respuesta fallida, destello de captura, anillo del jaque (una vez por posición),
+  tarjeta de fin de partida (cerrable para ver el tablero), entrada suave de resultados y de la
+  sesión terminada. `data-motion="reduced"` (ajuste o `prefers-reduced-motion`) las desactiva.
+- **Tests:** Vitest de eventos, sonido con AudioContext simulado (desbloqueo, receta por evento,
+  volumen, apagado), `usePlayFeedback`, preferencias (`data-motion`, guardado con pausa),
+  icono de la cabecera, sección de Ajustes, sonido al navegar la revisión, casilla de captura;
+  e2e `feedback.spec.ts` (sonido apagado por defecto, temblor, tarjeta de fin, fallo/acierto,
+  sesión terminada, con capturas `e2e-artifacts/feedback-*.png`). Frontend 228, backend 404,
+  e2e 24.
+- **Deuda técnica:** si un test de API falla, la suite de pytest puede quedarse colgada (hilo
+  de fondo del servicio de insights o de la cola sin parar); investigar.
 
 ## Pendiente / siguiente paso
-- Fase 6.5: OK del usuario a la interfaz base y los tableros; después sonido y feedback visual.
+- Fase 6.5: revisión del usuario (sonidos y feedback) y cierre.
 - Fase 7 (despliegue en Raspberry Pi): plan y OK del usuario antes de empezar.
 - Informe de la Fase 4: `docs/reports/explanations-fase4.html` (regenerar con
   `make explain-report`); no se ha regenerado tras los ajustes de cierre de la Fase 5 (cambian

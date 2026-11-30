@@ -1,8 +1,18 @@
+import { Volume2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { BoardTheme, ColorMode, PieceSet, UiSettings } from '../../api/ui'
-import { uiApi } from '../../api/ui'
+import { SaveNote } from '../../components/SaveNote'
 import { pieceUrl } from '../../components/board/pieceUrls'
-import { BOARDS, BOARD_LABEL, PIECE_LABEL, PIECE_SETS, setPrefs, usePrefs } from '../../theme/prefs'
+import { playSound } from '../../feedback/sound'
+import type { SaveStatus } from '../../lib/useAutoSave'
+import {
+  BOARDS,
+  BOARD_LABEL,
+  PIECE_LABEL,
+  PIECE_SETS,
+  updatePrefs,
+  usePrefs,
+} from '../../theme/prefs'
 import { ReviewBoard } from '../review/ReviewBoard'
 
 const MODES: { value: ColorMode; label: string }[] = [
@@ -58,28 +68,36 @@ function Option({
   )
 }
 
+/** Applies a preference change at once and reports its save ("Guardado"). */
+function usePrefsSave() {
+  const [status, setStatus] = useState<SaveStatus>({ state: 'idle' })
+  const save = (change: Partial<UiSettings>, delayMs = 0) => {
+    setStatus({ state: 'saving' })
+    updatePrefs(change, delayMs)
+      .then(() => {
+        setStatus({ state: 'saved' })
+      })
+      .catch(() => {
+        setStatus({
+          state: 'error',
+          text: 'No se pudo guardar; se aplica solo en este navegador.',
+        })
+      })
+  }
+  return { status, save }
+}
+
 /** Ajustes > Apariencia (phase 6.5): colour mode, board and pieces, applied and saved at once. */
 export function AppearanceSettings() {
   const current = usePrefs()
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
-
-  const choose = (change: Partial<UiSettings>) => {
-    const next = { ...current, ...change }
-    setPrefs(next)
-    setStatus(null)
-    uiApi
-      .save(next)
-      .then(() => {
-        setStatus({ ok: true, text: 'Guardado.' })
-      })
-      .catch(() => {
-        setStatus({ ok: false, text: 'No se pudo guardar; se aplica solo en este navegador.' })
-      })
-  }
+  const { status, save: choose } = usePrefsSave()
 
   return (
     <section className="panel flex flex-col gap-4 p-6" aria-label="Apariencia">
-      <h3 className="font-semibold">Apariencia</h3>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-semibold">Apariencia</h3>
+        <SaveNote status={status} />
+      </div>
       <div className="flex flex-col gap-6 md:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
@@ -138,14 +156,6 @@ export function AppearanceSettings() {
               ))}
             </div>
           </fieldset>
-          {status && (
-            <p
-              role={status.ok ? 'status' : 'alert'}
-              className={`text-sm ${status.ok ? 'text-muted' : 'text-danger'}`}
-            >
-              {status.text}
-            </p>
-          )}
         </div>
         <figure className="flex w-full max-w-[280px] shrink-0 flex-col gap-2 self-center md:self-start">
           <ReviewBoard
@@ -165,6 +175,79 @@ export function AppearanceSettings() {
           </figcaption>
         </figure>
       </div>
+    </section>
+  )
+}
+
+/** Ajustes > Sonido y animaciones (phase 6.5). */
+export function SoundSettings() {
+  const current = usePrefs()
+  const { status, save } = usePrefsSave()
+  return (
+    <section className="panel flex flex-col gap-3 p-6" aria-label="Sonido y animaciones">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-semibold">Sonido y animaciones</h3>
+        <SaveNote status={status} />
+      </div>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={current.sound}
+          onChange={(e) => {
+            save({ sound: e.target.checked })
+          }}
+        />
+        Sonidos
+        <span className="text-sm text-muted">
+          (jugadas, capturas, jaque, fin de partida, ejercicios)
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-3">
+          <span>Volumen</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            className="w-40"
+            value={current.volume}
+            disabled={!current.sound}
+            onChange={(e) => {
+              save({ volume: Number(e.target.value) }, 400)
+            }}
+          />
+          <span className="tabular w-10 text-sm text-muted">{current.volume} %</span>
+        </label>
+        <button
+          type="button"
+          className="btn py-1"
+          disabled={!current.sound}
+          onClick={() => {
+            playSound('move')
+            window.setTimeout(() => playSound('capture'), 260)
+            window.setTimeout(() => playSound('check'), 560)
+            window.setTimeout(() => playSound('correct'), 1000)
+          }}
+        >
+          <Volume2 size={14} /> Probar
+        </button>
+      </div>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={current.reduced_motion}
+          onChange={(e) => {
+            save({ reduced_motion: e.target.checked })
+          }}
+        />
+        <span>
+          Animaciones reducidas{' '}
+          <span className="text-sm text-muted">
+            (sin temblores, destellos ni transiciones; también si el sistema lo pide)
+          </span>
+        </span>
+      </label>
     </section>
   )
 }

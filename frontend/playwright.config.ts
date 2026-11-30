@@ -65,6 +65,7 @@ export default defineConfig({
         BOT_MOVETIME_S: '0.05',
         WHY_STEP_MS: '400',
         BOT_THINK_SCALE: '0', // no minimum "thinking" time for the bot in tests
+        UI_SOUND_DEFAULT: '0', // silent runs (the sound settings are tested in Vitest)
         LICHESS_URL: `http://127.0.0.1:${String(PLATFORMS_PORT)}/lichess`,
         CHESSCOM_URL: `http://127.0.0.1:${String(PLATFORMS_PORT)}/chesscom`,
       },

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { gamesApi, type Color, type GameState } from '../../api/games'
+import { Flag, Handshake, Trophy, X } from 'lucide-react'
+import { gamesApi, type Color, type GameResult, type GameState } from '../../api/games'
 import { Board } from '../../components/board/Board'
-import { COLOR_LABEL, endText } from './gameText'
+import { COLOR_LABEL, endText, playerOutcome, terminationText } from './gameText'
 import { AnalyzeButton } from './AnalyzeButton'
 import { MoveList } from './MoveList'
+import { usePlayFeedback } from './usePlayFeedback'
 import { usePlayGame, type PlayGame } from './usePlayGame'
 
 const BUTTON = 'btn'
@@ -39,7 +41,10 @@ function useCreatedAt(): number | null {
 
 function PlayGameView({ gameId }: { gameId: number }) {
   const play = usePlayGame(gameId, useCreatedAt())
+  usePlayFeedback(play.game)
   const [orientation, setOrientation] = useState<Color | null>(null)
+  // The end-of-game card can be closed to look at the final position.
+  const [cardClosed, setCardClosed] = useState(false)
 
   if (play.loadError) return <p className="text-danger">{play.loadError}</p>
   if (!play.game || !play.fen) return <p className="text-muted">Cargando partida…</p>
@@ -63,15 +68,26 @@ function PlayGameView({ gameId }: { gameId: number }) {
     <div className="flex flex-col gap-4 lg:flex-row lg:justify-center">
       <div className="flex w-full min-w-0 flex-col gap-1.5 lg:w-[min(calc(100vw-27rem),calc(100dvh-8.5rem))] lg:shrink-0">
         <BotStrip label={game.bot_level_label} thinking={play.thinking} />
-        <Board
-          fen={play.fen}
-          orientation={orientation ?? game.player_color}
-          playerColor={game.player_color}
-          interactive={playerTurn && play.busy === null}
-          lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null}
-          hintSquare={play.hintSquare}
-          onMove={play.move}
-        />
+        <div className="relative">
+          <Board
+            fen={play.fen}
+            orientation={orientation ?? game.player_color}
+            playerColor={game.player_color}
+            interactive={playerTurn && play.busy === null}
+            lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null}
+            hintSquare={play.hintSquare}
+            onMove={play.move}
+          />
+          {finished && game.result && game.result !== '*' && !cardClosed && (
+            <GameOverCard
+              game={game}
+              result={game.result}
+              onClose={() => {
+                setCardClosed(true)
+              }}
+            />
+          )}
+        </div>
       </div>
       <aside className="panel flex min-w-0 flex-col gap-4 self-start p-4 lg:w-[360px] lg:shrink-0">
         <header>
@@ -99,6 +115,57 @@ function PlayGameView({ gameId }: { gameId: number }) {
         />
         <AssistsUsed game={game} />
       </aside>
+    </div>
+  )
+}
+
+const OUTCOME_ICON = { win: Trophy, loss: Flag, draw: Handshake }
+
+/** Over the board when the game ends: the result, how it ended, and what to do next. */
+function GameOverCard({
+  game,
+  result,
+  onClose,
+}: {
+  game: GameState
+  result: GameResult
+  onClose: () => void
+}) {
+  const outcome = playerOutcome(result, game.player_color)
+  const Icon = OUTCOME_ICON[outcome]
+  return (
+    <div className="absolute inset-0 z-20 grid place-items-center bg-overlay p-4">
+      <section
+        role="dialog"
+        aria-label="Fin de la partida"
+        className="panel fx-pop relative flex w-full max-w-xs flex-col items-center gap-3 p-5 text-center shadow-lg"
+      >
+        <button
+          type="button"
+          className="btn-icon absolute top-2 right-2 h-8 w-8 border-0 bg-transparent"
+          aria-label="Ver el tablero"
+          onClick={onClose}
+        >
+          <X size={16} />
+        </button>
+        <Icon
+          size={32}
+          aria-hidden="true"
+          className={
+            outcome === 'win' ? 'text-accent' : outcome === 'loss' ? 'text-muted' : 'text-fg'
+          }
+        />
+        <h3 className="text-xl font-semibold">{endText(result, null, game.player_color)}</h3>
+        {game.termination && (
+          <p className="text-sm text-muted">{terminationText(game.termination)}</p>
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
+          <AnalyzeButton game={game} />
+          <Link className="btn" to="/">
+            Nueva partida
+          </Link>
+        </div>
+      </section>
     </div>
   )
 }

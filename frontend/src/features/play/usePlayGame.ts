@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { gamesApi, type GameState } from '../../api/games'
 import { applyUci } from '../../components/board/moves'
+import { emit, moveEvent } from '../../feedback/events'
 
 export type BusyAction = 'move' | 'undo' | 'hint' | 'resign' | 'draw'
 
@@ -151,6 +152,7 @@ export function usePlayGame(gameId: number, createdAt: number | null = null): Pl
       if (!game || busy !== null) return
       const shown = applyUci(game.fen, uci)
       if (shown === null) return
+      emit(moveEvent(game.fen, uci) ?? 'move')
       const before = game.moves.length
       const started = Date.now()
       setOptimisticFen(shown)

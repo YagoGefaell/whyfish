@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyUci, checkedKingSquare, resolveDrop } from './moves'
+import { applyUci, captureSquare, checkedKingSquare, resolveDrop } from './moves'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const PROMO = '8/P6k/8/8/8/8/8/K7 w - - 0 1'
@@ -47,5 +47,21 @@ describe('checkedKingSquare', () => {
 
   it('returns null when not in check', () => {
     expect(checkedKingSquare(START)).toBeNull()
+  })
+})
+
+describe('captureSquare (capture flash)', () => {
+  it('finds the square of a capture, en passant included', () => {
+    const before = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2'
+    const after = 'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2'
+    expect(captureSquare(before, after)).toBe('d5')
+    const ep = 'rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3'
+    const epAfter = 'rnbqkbnr/ppp1p1pp/5P2/3p4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 3'
+    expect(captureSquare(ep, epAfter)).toBe('f6')
+  })
+  it('null for a quiet move', () => {
+    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const e4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'
+    expect(captureSquare(start, e4)).toBeNull()
   })
 })

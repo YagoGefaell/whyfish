@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Chessboard,
   defaultArrowOptions,
@@ -11,6 +11,8 @@ import type { Color } from '../../api/games'
 import { ClassBadge } from '../../components/ClassBadge'
 import { BOARD_COLORS, CHECK_STYLE, SQUARE_CONTENT } from '../../components/board/theme'
 import { PromotionDialog } from '../../components/board/PromotionDialog'
+import { useBoardFx, useShake } from '../../components/board/fx'
+import { emit, stepEvent } from '../../feedback/events'
 import { checkedKingSquare, resolveDrop, type PromotionPiece } from '../../components/board/moves'
 import { resolveColor, usePrefs } from '../../theme/prefs'
 import { CLASSIFICATIONS } from './classification'
@@ -53,6 +55,8 @@ interface Props {
   animationMs?: number
   /** Board id (squares are `#<id>-square-e4`); "review-board" by default. */
   id?: string
+  /** Changing this number shakes the board (a wrong answer in training). */
+  shakeKey?: number
 }
 
 /** Arrows: thicker and more opaque than the default, visible over pieces (contrast.test.ts). */
@@ -89,6 +93,7 @@ export function ReviewBoard({
   interactive = true,
   animationMs = 200,
   id = 'review-board',
+  shakeKey = 0,
 }: Props) {
   // Re-render when the board or piece set changes: arrows need literal colours.
   usePrefs()
@@ -112,6 +117,23 @@ export function ReviewBoard({
     return styles
   }, [fen, shownMove, marks])
 
+  // Effects and sounds of single steps (stepping through a game, a replay, an exploration);
+  // long jumps (animate false) are silent.
+  const overlay = useBoardFx(fen, animate)
+  const [shakeClass, shake] = useShake()
+  const previousFen = useRef(fen)
+  useEffect(() => {
+    const before = previousFen.current
+    previousFen.current = fen
+    if (before === fen || !animate || !shownMove) return
+    emit(stepEvent(before, fen, shownMove.from, shownMove.to))
+    // Only a new position sounds, not a new arrow or classification on the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fen])
+  useEffect(() => {
+    if (shakeKey > 0) shake()
+  }, [shakeKey, shake])
+
   const badgeSquare = shownMove?.classification ? shownMove.to : null
   const squareRenderer = ({ square, children }: SquareHandlerArgs & { children?: ReactNode }) => (
     <div
@@ -121,6 +143,7 @@ export function ReviewBoard({
       }}
     >
       {children}
+      {overlay(square)}
       {badgeSquare === square && shownMove?.classification && (
         <span
           data-testid="move-badge"
@@ -140,6 +163,10 @@ export function ReviewBoard({
     const drop = resolveDrop(fen, sourceSquare, targetSquare)
     switch (drop.kind) {
       case 'illegal':
+        if (targetSquare && targetSquare !== sourceSquare) {
+          emit('illegal')
+          shake()
+        }
         return false
       case 'promotion':
         setPromotion({ from: drop.from, to: drop.to })
@@ -156,7 +183,7 @@ export function ReviewBoard({
   }
 
   return (
-    <div data-testid={id} className="relative w-full overflow-visible">
+    <div data-testid={id} className={`relative w-full overflow-visible ${shakeClass}`}>
       <Chessboard
         options={{
           id,
